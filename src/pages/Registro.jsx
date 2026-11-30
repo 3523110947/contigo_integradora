@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import HomeButton from '../components/HomeButton';
-import Toast from '../components/Toast'; // Importamos el Toast
+import Toast from '../components/Toast';
 import { registrarUsuarioAPI } from '../services/api';
 
 export default function Registro() {
@@ -12,8 +12,6 @@ export default function Registro() {
   const [error, setError] = useState('');
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
   const [mostrarTerminos, setMostrarTerminos] = useState(false);
-  
-  // Estado para la notificación
   const [toast, setToast] = useState(null);
 
   const handleChange = (e) => {
@@ -45,7 +43,6 @@ export default function Registro() {
         password: formData.password
       });
       
-      // Éxito: Mostramos toast y redirigimos al login
       setToast({ mensaje: "¡Cuenta creada con éxito! Redirigiendo...", tipo: "success" });
       setTimeout(() => navigate('/login'), 2000); 
 
@@ -124,17 +121,23 @@ export default function Registro() {
           </form>
         </main>
 
-        {/* MODAL DE TÉRMINOS (Igual que antes) */}
+        {/* MODAL DE TÉRMINOS Y CONDICIONES FORMALIZADO */}
         {mostrarTerminos && (
           <div className="modal-overlay" onClick={() => setMostrarTerminos(false)}>
             <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-              <h2>Términos y Privacidad</h2>
+              <h2>Términos y Condiciones</h2>
               <div className="modal-body">
-                <p><strong>1. Uso opcional de la cuenta:</strong> No es obligatorio crear una cuenta para usar Contigo.</p>
-                <p><strong>2. Datos que guarda el servidor:</strong> Correo, usuario y contraseña encriptada.</p>
-                <p><strong>3. Datos que NUNCA salen de tu dispositivo:</strong> Descripciones, capturas y PDFs.</p>
+                <p><strong>1. Naturaleza del servicio:</strong> Contigo es una Aplicación Web Progresiva (PWA) diseñada como una herramienta de apoyo, orientación y documentación contra el ciberacoso. No sustituye la asesoría legal formal ni la atención psicológica profesional.</p>
+                <p><strong>2. Uso opcional de la cuenta:</strong> El registro es <strong>totalmente opcional</strong>. Todas las funciones de emergencia, el llenado del formulario y la generación de PDF están disponibles de forma anónima y gratuita, sin necesidad de proporcionar datos personales.</p>
+                <p><strong>3. Tratamiento de datos (LFPDPPP):</strong> En estricto cumplimiento con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, se informa que al crear una cuenta, el servidor recopilará únicamente su nombre, correo electrónico, nombre de usuario y contraseña (esta última encriptada mediante hash).</p>
+                <p><strong>4. Privacidad del expediente:</strong> Los datos derivados del formulario de denuncia (nombre del agresor, descripción de los hechos, capturas de pantalla y el PDF generado) son de carácter estrictamente confidencial. Esta información se almacena de forma local en su dispositivo (IndexedDB) y <strong>nunca es transmitida, procesada ni guardada en nuestros servidores</strong>.</p>
+                <p><strong>5. Registro de actividad:</strong> Contigo no recopila direcciones IP, datos de geolocalización, ni utiliza cookies de rastreo de terceros con fines publicitarios.</p>
+                <p><strong>6. Eliminación de datos:</strong> Usted conserva el derecho de eliminar su cuenta en cualquier momento. Al hacerlo, los metadatos (correo y progreso) serán borrados de nuestro servidor. Los expedientes locales deberán ser eliminados directamente por usted desde el dispositivo para evitar accesos no autorizados.</p>
               </div>
-              <button className="btn-primary" onClick={() => { setMostrarTerminos(false); setAceptaTerminos(true); }}>Entendido</button>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button className="btn-secondary" onClick={() => setMostrarTerminos(false)}>Cerrar</button>
+                <button className="btn-primary" onClick={() => { setMostrarTerminos(false); setAceptaTerminos(true); }}>Aceptar</button>
+              </div>
             </div>
           </div>
         )}

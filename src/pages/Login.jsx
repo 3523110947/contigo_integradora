@@ -8,6 +8,9 @@ export default function Login() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({ correo: '', password: '' });
   const [toast, setToast] = useState(null);
+  
+  // Estado para el modal de políticas anónimas
+  const [mostrarPoliticas, setMostrarPoliticas] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -25,7 +28,7 @@ export default function Login() {
       const nombreUsuario = data.usuario.nombre || data.usuario.usuario || 'Usuaria';
       setToast({ mensaje: `¡Bienvenida de nuevo, ${nombreUsuario}!`, tipo: "success" });
 
-      // Redirigimos al HOME (pantalla principal)
+      // Redirigimos al HOME
       setTimeout(() => {
         navigate('/'); 
       }, 2000);
@@ -33,6 +36,14 @@ export default function Login() {
     } catch (err) {
       setToast({ mensaje: err.message, tipo: "error" });
     }
+  };
+
+  // Función que se ejecuta si el usuario acepta las políticas anónimas
+  const confirmarModoAnonimo = () => {
+    setMostrarPoliticas(false);
+    // Limpiamos cualquier sesión previa por si acaso
+    localStorage.removeItem('usuarioContigo'); 
+    navigate('/');
   };
 
   return (
@@ -84,11 +95,39 @@ export default function Login() {
             <p style={{ fontSize: '0.9rem', color: 'var(--text-light)', marginBottom: '10px' }}>
               ¿Solo quieres pedir ayuda o aprender sin registrarte?
             </p>
-            <button className="btn-secondary" onClick={() => navigate('/')} style={{ borderStyle: 'dashed' }}>
+            <button 
+              className="btn-secondary" 
+              onClick={() => setMostrarPoliticas(true)} // Abre el modal en lugar de navegar directo
+              style={{ borderStyle: 'dashed' }}
+            >
               Continuar en modo anónimo
             </button>
           </div>
         </main>
+
+        {/* MODAL DE POLÍTICAS DE MODO ANÓNIMO */}
+        {mostrarPoliticas && (
+          <div className="modal-overlay" onClick={() => setMostrarPoliticas(false)}>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <h2>Políticas de Modo Anónimo</h2>
+              <div className="modal-body">
+                <p><strong>1. Cero rastreo (IP y ubicación):</strong> Al usar el modo anónimo, Contigo <strong>no recopila, no almacena y no registra</strong> tu dirección IP, tu ubicación geográfica ni ningún dato de identificación personal. Tu visita es completamente privada.</p>
+                <p><strong>2. Almacenamiento local:</strong> Cualquier expediente que generes en este modo se guardará única y exclusivamente en la memoria de tu navegador (IndexedDB). Nuestro servidor no tiene acceso a esta información.</p>
+                <p><strong>3. Sin cookies de terceros:</strong> No utilizamos rastreadores publicitarios ni compartimos tu actividad con empresas externas.</p>
+                <p><strong>4. Pérdida de datos:</strong> Ten en cuenta que si borras la caché de tu navegador o los datos del sitio, los expedientes anónimos se perderán de forma irreversible.</p>
+                <p><strong>5. Voluntad de registro:</strong> Puedes salir del modo anónimo en cualquier momento creando una cuenta, sin que esto afecte a los archivos que ya tengas guardados en tu dispositivo.</p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button className="btn-secondary" onClick={() => setMostrarPoliticas(false)}>
+                  Cancelar
+                </button>
+                <button className="btn-primary" onClick={confirmarModoAnonimo}>
+                  Acepto y entro como anónimo
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

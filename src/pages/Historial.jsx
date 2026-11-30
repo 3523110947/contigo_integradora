@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import HomeButton from '../components/HomeButton';
-import { db } from '../services/db';
+import { obtenerIncidentesPorUsuario } from '../services/db'; // Usamos la nueva función
 import { obtenerCasosAPI, actualizarEstadoCasoAPI, eliminarCasoAPI } from '../services/api';
 
 export default function Historial() {
@@ -12,22 +12,37 @@ export default function Historial() {
   useEffect(() => {
     const cargarCasos = async () => {
       try {
-        const casosServidor = await obtenerCasosAPI();
-        const casosLocales = await db.incidentes.toArray();
+        // 1. Traemos SOLO los casos que pertenecen al usuario actual (o anónimos)
+        const casosLocales = await obtenerIncidentesPorUsuario();
+        
+        // 2. Si el usuario tiene cuenta, intentamos traer los metadatos del servidor
+        const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioContigo'));
+        let casosServidor = [];
+        
+        if (usuarioLogueado) {
+          try {
+            casosServidor = await obtenerCasosAPI();
+          } catch (e) {
+            console.log("No hay conexión al servidor, usando solo datos locales.");
+          }
+        }
 
-        const casosUnificados = casosServidor.map(casoServidor => {
-          const detalleLocal = casosLocales.find(local => local.id === casoServidor.id);
+        // 3. Mezclamos: Priorizamos los datos locales, y si el servidor tiene el estado, lo usamos
+        const casosFinales = casosLocales.map((local) => {
+          // Buscamos si el servidor tiene un estado para este caso (asumiendo que el ID coincide)
+          const delServidor = casosServidor.find(s => s.id === local.id);
           return {
-            ...casoServidor,
-            ...detalleLocal
+            ...local,
+            estado: delServidor ? delServidor.estado : 'En proceso'
           };
         });
 
-        setCasos(casosUnificados);
+        // 4. Ordenamos por fecha (más reciente primero)
+        casosFinales.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+        setCasos(casosFinales);
       } catch (error) {
         console.error("Error al cargar casos:", error);
-        const locales = await db.incidentes.toArray();
-        setCasos(locales);
       } finally {
         setCargando(false);
       }
@@ -37,19 +52,32 @@ export default function Historial() {
   }, []);
 
   const handleCambiarEstado = async (id, nuevoEstado) => {
+    // Actualizamos visualmente
+    setCasos(casos.map(caso => caso.id === id ? { ...caso, estado: nuevoEstado } : caso));
+    
+    // Si hay servidor, actualizamos allá
     try {
       await actualizarEstadoCasoAPI(id, nuevoEstado);
-      setCasos(casos.map(caso => caso.id === id ? { ...caso, estado: nuevoEstado } : caso));
     } catch (error) {
-      alert("Error al actualizar el estado. Revisa tu conexión.");
+      console.log("Solo se actualizó localmente (sin conexión).");
     }
   };
 
   const handleEliminar = async (id) => {
     if (window.confirm("¿Estás segura de eliminar este caso? Esta acción no se puede deshacer.")) {
       try {
-        await eliminarCasoAPI(id);
+        // Eliminar del servidor (si se puede)
+        try {
+          await eliminarCasoAPI(id);
+        } catch (e) {
+          console.log("No se pudo eliminar del servidor, pero se eliminará localmente.");
+        }
+        
+        // Eliminar de la base de datos local
+        const { db } = await import('../services/db');
         await db.incidentes.delete(id);
+        
+        // Actualizar la interfaz
         setCasos(casos.filter(caso => caso.id !== id));
       } catch (error) {
         alert("Error al eliminar el caso.");
@@ -57,9 +85,8 @@ export default function Historial() {
     }
   };
 
-  // NUEVA FUNCIÓN: Ver el PDF y opción de editar
+  // Función para ver el PDF y opción de editar
   const handleVerPDF = (caso) => {
-    // Navegamos a la vista previa del PDF enviando los datos guardados
     navigate('/pdf-preview', { state: { datos: caso } });
   };
 
@@ -99,8 +126,7 @@ export default function Historial() {
                     </span>
                   </div>
                   
-                  {/* SOLO MOSTRAMOS LA FECHA DE CREACIÓN Y LA PLATAFORMA */}
-                  <p><strong>Fecha de creación:</strong> {new Date(caso.fecha_creacion || caso.fecha).toLocaleDateString()}</p>
+                  <p><strong>Fecha de creación:</strong> {new Date(caso.fecha).toLocaleDateString()}</p>
                   <p><strong>Plataforma:</strong> {caso.plataforma || 'No especificada'}</p>
                   
                   <div className="case-actions">
@@ -117,7 +143,6 @@ export default function Historial() {
                     </select>
                     
                     <div style={{ display: 'flex', gap: '10px' }}>
-                      {/* BOTÓN PARA VER EL PDF (Y EDITAR) */}
                       <button 
                         className="btn-primary" 
                         style={{ padding: '8px 16px', fontSize: '0.85rem' }}

@@ -21,21 +21,32 @@ export default function PDFPreview() {
   const handleDescargarYGuardar = async () => {
     setDescargando(true);
     try {
+      // 1. Generamos el PDF
       generarPDF(datos);
       
-      // Si es un caso nuevo, lo guardamos en IndexedDB
+      // 2. Si es un caso NUEVO, lo guardamos en IndexedDB con el dueño correspondiente
       if (!datos.id) {
-        const idLocal = await db.incidentes.add({
+        // Obtenemos el ID del usuario si está logueado, si no, es anónimo
+        const sesion = JSON.parse(localStorage.getItem('usuarioContigo'));
+        const usuarioId = sesion ? (sesion.usuario?.id || sesion.id) : 'anonimo';
+
+        await db.incidentes.add({
           ...datos,
+          usuarioId: usuarioId, // <-- GUARDAMOS EL DUEÑO DEL EXPEDIENTE
           fecha: new Date().toISOString()
         });
 
-        const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioContigo'));
-        if (usuarioLogueado) {
-          await crearCasoAPI('En proceso');
+        // 3. Si hay usuario logueado, enviamos los metadatos al servidor
+        if (sesion) {
+          try {
+            await crearCasoAPI('En proceso');
+          } catch (err) {
+            console.log("No se pudo guardar en el servidor, pero se guardó localmente.");
+          }
         }
       }
       
+      // 4. Redirigimos al contacto después de un momento
       setTimeout(() => {
         setDescargando(false);
         navigate('/contacto');
@@ -59,7 +70,6 @@ export default function PDFPreview() {
       <div className="app-container">
         
         <header className="inner-header">
-          {/* BOTÓN PARA EDITAR (Ahora se llama "Editar datos") */}
           <button className="btn-back" onClick={handleEditar}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{width: '18px'}}>
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -83,18 +93,18 @@ export default function PDFPreview() {
             </div>
             <div className="pdf-section">
               <h3>1. Datos de quien presenta la denuncia</h3>
-              <p><strong>Nombre completo:</strong> {datos.nombre}</p>
-              <p><strong>Edad:</strong> {datos.edad}</p>
+              <p><strong>Nombre completo:</strong> {datos.nombre || 'No especificado'}</p>
+              <p><strong>Edad:</strong> {datos.edad || 'No especificada'}</p>
             </div>
             <div className="pdf-section">
               <h3>2. Datos de la persona denunciada</h3>
-              <p><strong>Plataforma:</strong> {datos.plataforma}</p>
-              <p><strong>Usuario o Alias:</strong> {datos.alias}</p>
+              <p><strong>Plataforma:</strong> {datos.plataforma || 'No especificada'}</p>
+              <p><strong>Usuario o Alias:</strong> {datos.alias || 'No especificado'}</p>
             </div>
             <div className="pdf-section">
               <h3>3. Hechos</h3>
-              <p><strong>Fecha de inicio:</strong> {datos.fechaInicio}</p>
-              <p><strong>Descripción:</strong> {datos.descripcion}</p>
+              <p><strong>Fecha de inicio:</strong> {datos.fechaInicio || 'No especificada'}</p>
+              <p><strong>Descripción:</strong> {datos.descripcion || 'Sin descripción'}</p>
             </div>
             <div className="pdf-signature">
               <p>Declaro bajo protesta de decir verdad que la información presentada es verdadera.</p>
