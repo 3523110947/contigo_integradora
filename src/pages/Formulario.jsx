@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { guardarIncidente } from '../services/db';
+import { db } from '../services/db'; // Importamos la base de datos directa para actualizar
 import HomeButton from '../components/HomeButton';
 
 export default function Formulario() {
@@ -9,7 +9,7 @@ export default function Formulario() {
 
   // 1. Revisamos si venimos a editar un caso
   const datosAEditar = location.state?.datosAEditar;
-  const idCasoAEditar = location.state?.idCasoAEditar;
+  const idCasoAEditar = datosAEditar?.id; // Obtenemos el ID directamente del objeto
 
   // 2. Estado inicial del formulario
   const [formData, setFormData] = useState({
@@ -21,18 +21,22 @@ export default function Formulario() {
     personaConoceHechos: '', reportePrevio: ''
   });
 
-  // 3. Si hay datos a editar, los cargamos en el formulario al montar la pantalla
+  const [evidencias, setEvidencias] = useState([]);
+  const [errores, setErrores] = useState({});
+
+  // 3. Si hay datos a editar, los cargamos en el formulario
   useEffect(() => {
     if (datosAEditar) {
       setFormData((prev) => ({
         ...prev,
-        ...datosAEditar // Rellenamos los campos con los datos del historial
+        ...datosAEditar
       }));
+      // Si el caso ya tenía imágenes guardadas, las cargamos también
+      if (datosAEditar.evidencias) {
+        setEvidencias(datosAEditar.evidencias);
+      }
     }
   }, [datosAEditar]);
-
-  const [evidencias, setEvidencias] = useState([]);
-  const [errores, setErrores] = useState({});
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -49,9 +53,23 @@ export default function Formulario() {
     }
   };
 
+  // 4. CONVERSIÓN DE IMÁGENES A BASE64
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
-    setEvidencias([...evidencias, ...files]);
+    
+    // Convertimos cada archivo a Base64 para poder guardarlo en IndexedDB
+    const promesas = files.map(file => {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = (error) => reject(error);
+      });
+    });
+
+    Promise.all(promesas).then(imagenesBase64 => {
+      setEvidencias(prev => [...prev, ...imagenesBase64]);
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -71,18 +89,34 @@ export default function Formulario() {
     setErrores({});
     
     try {
-      // Si estamos editando un caso, no creamos uno nuevo, solo actualizamos
+      // Preparamos los datos finales con las imágenes en Base64
+      const datosGuardar = { ...formData, evidencias };
+
       if (!idCasoAEditar) {
-        await guardarIncidente(formData);
+        // ES UN CASO NUEVO
+        const sesion = JSON.parse(localStorage.getItem('usuarioContigo'));
+        const usuarioId = sesion ? (sesion.usuario?.id || sesion.id) : 'anonimo';
+
+        const nuevoId = await db.incidentes.add({
+          ...datosGuardar,
+          usuarioId,
+          fecha: new Date().toISOString()
+        });
+        
+        // Navegamos pasando SOLO el ID, no todo el objeto
+        navigate('/pdf-preview', { state: { id: nuevoId } });
+
       } else {
-        // Aquí podrías añadir lógica para actualizar el incidente en IndexedDB si lo deseas
-        // await db.incidentes.update(idCasoAEditar, formData);
+        // ES UNA EDICIÓN
+        await db.incidentes.update(idCasoAEditar, datosGuardar);
+        
+        // Navegamos pasando el mismo ID
+        navigate('/pdf-preview', { state: { id: idCasoAEditar } });
       }
       
-      // Navegamos a la vista previa con los datos (nuevos o editados)
-      navigate('/pdf-preview', { state: { datos: formData, esEdicion: !!idCasoAEditar } });
     } catch (error) {
       console.error("Error al guardar:", error);
+      alert("Hubo un error al guardar el expediente.");
     }
   };
 
@@ -227,7 +261,7 @@ export default function Formulario() {
               </div>
             </div>
 
-            {/* SECCIÓN 4 */}
+            {/* SECCIÓN 4: EVIDENCIAS */}
             <div className="card form-section">
               <h3 className="section-title">4. Evidencias (Opcional)</h3>
               <div className="upload-box">
@@ -238,7 +272,16 @@ export default function Formulario() {
                   <span className="upload-subtext">Formatos: JPG, PNG</span>
                 </label>
               </div>
-              {evidencias.length > 0 && <p style={{ marginTop: '10px', color: 'var(--brand-main)', fontWeight: 'bold' }}>{evidencias.length} archivo(s) listo(s)</p>}
+              {evidencias.length > 0 && (
+                <div style={{ marginTop: '15px' }}>
+                  <p style={{ color: 'var(--brand-main)', fontWeight: 'bold' }}>{evidencias.length} imagen(es) adjunta(s)</p>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '10px' }}>
+                    {evidencias.map((img, index) => (
+                      <img key={index} src={img} alt={`Evidencia ${index+1}`} style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #ccc' }} />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* SECCIÓN 5 */}

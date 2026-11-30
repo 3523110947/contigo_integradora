@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import HomeButton from '../components/HomeButton';
-import { obtenerIncidentesPorUsuario } from '../services/db'; // Usamos la nueva función
+import { obtenerIncidentesPorUsuario } from '../services/db';
 import { obtenerCasosAPI, actualizarEstadoCasoAPI, eliminarCasoAPI } from '../services/api';
 
 export default function Historial() {
@@ -29,7 +29,6 @@ export default function Historial() {
 
         // 3. Mezclamos: Priorizamos los datos locales, y si el servidor tiene el estado, lo usamos
         const casosFinales = casosLocales.map((local) => {
-          // Buscamos si el servidor tiene un estado para este caso (asumiendo que el ID coincide)
           const delServidor = casosServidor.find(s => s.id === local.id);
           return {
             ...local,
@@ -52,10 +51,8 @@ export default function Historial() {
   }, []);
 
   const handleCambiarEstado = async (id, nuevoEstado) => {
-    // Actualizamos visualmente
     setCasos(casos.map(caso => caso.id === id ? { ...caso, estado: nuevoEstado } : caso));
     
-    // Si hay servidor, actualizamos allá
     try {
       await actualizarEstadoCasoAPI(id, nuevoEstado);
     } catch (error) {
@@ -66,18 +63,15 @@ export default function Historial() {
   const handleEliminar = async (id) => {
     if (window.confirm("¿Estás segura de eliminar este caso? Esta acción no se puede deshacer.")) {
       try {
-        // Eliminar del servidor (si se puede)
         try {
           await eliminarCasoAPI(id);
         } catch (e) {
           console.log("No se pudo eliminar del servidor, pero se eliminará localmente.");
         }
         
-        // Eliminar de la base de datos local
         const { db } = await import('../services/db');
         await db.incidentes.delete(id);
         
-        // Actualizar la interfaz
         setCasos(casos.filter(caso => caso.id !== id));
       } catch (error) {
         alert("Error al eliminar el caso.");
@@ -85,9 +79,9 @@ export default function Historial() {
     }
   };
 
-  // Función para ver el PDF y opción de editar
+  // CAMBIO IMPORTANTE: Ahora solo enviamos el ID, no todo el objeto
   const handleVerPDF = (caso) => {
-    navigate('/pdf-preview', { state: { datos: caso } });
+    navigate('/pdf-preview', { state: { id: caso.id } });
   };
 
   return (
