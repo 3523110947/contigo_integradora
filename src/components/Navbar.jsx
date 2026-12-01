@@ -6,7 +6,6 @@ export default function Navbar() {
   const location = useLocation();
   const [estaLogueado, setEstaLogueado] = useState(false);
 
-  // Revisamos el localStorage cada vez que cambia la ruta
   useEffect(() => {
     const sesion = localStorage.getItem('usuarioContigo');
     setEstaLogueado(!!sesion); 
@@ -19,25 +18,35 @@ export default function Navbar() {
         className={`dock-item ${location.pathname === '/academia' ? 'active' : ''}`} 
         onClick={() => navigate('/academia')}
       >
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
         <span>Academia</span>
       </button>
       
-      {/* BROTE */}
+      {/* BROTE (Reemplazado el emoji por SVG de planta) */}
       <button 
         className={`dock-item ${location.pathname === '/brote' ? 'active' : ''}`} 
         onClick={() => navigate('/brote')}
       >
-        <span style={{ fontSize: '1.2rem', marginBottom: '5px' }}>🌱</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22V10"></path>
+          <path d="M12 10c-2.5 0-4.5-2-4.5-4.5C7.5 3 9.5 1 12 1s4.5 2 4.5 4.5C16.5 8 14.5 10 12 10z"></path>
+          <path d="M12 14c2.5 0 4.5-2 4.5-4.5"></path>
+        </svg>
         <span>Brote</span>
       </button>
 
-      {/* PERFIL / INGRESAR (Depende de la sesión) */}
+      {/* PERFIL / INGRESAR */}
       <button 
         className={`dock-item ${(location.pathname === '/perfil' || location.pathname === '/login') ? 'active' : ''}`} 
         onClick={() => navigate(estaLogueado ? '/perfil' : '/login')}
       >
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
         <span>{estaLogueado ? 'Perfil' : 'Ingresar'}</span>
       </button>
     </footer>

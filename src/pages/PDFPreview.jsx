@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { generarPDF } from '../services/pdfGenerator';
-import { db } from '../services/db';
+import { obtenerIncidenteVerificado } from '../services/db'; // <-- Importamos la nueva función
 import HomeButton from '../components/HomeButton';
 
 export default function PDFPreview() {
@@ -16,7 +16,7 @@ export default function PDFPreview() {
   const [error, setError] = useState(null);
   const [descargando, setDescargando] = useState(false);
 
-  // 1. Cargar los datos desde IndexedDB usando el ID
+  // 1. Cargar los datos desde IndexedDB usando la función de validación
   useEffect(() => {
     const cargarCaso = async () => {
       if (!casoId) {
@@ -26,20 +26,11 @@ export default function PDFPreview() {
       }
 
       try {
-        const incidente = await db.incidentes.get(Number(casoId));
+        // Usamos la función que verifica si el dueño coincide
+        const incidente = await obtenerIncidenteVerificado(casoId);
         
         if (!incidente) {
-          setError("El expediente no existe.");
-          setCargando(false);
-          return;
-        }
-
-        // Verificación de seguridad: ¿El expediente pertenece a este usuario?
-        const sesion = JSON.parse(localStorage.getItem('usuarioContigo'));
-        const usuarioActualId = sesion ? (sesion.usuario?.id || sesion.id) : 'anonimo';
-
-        if (incidente.usuarioId !== usuarioActualId) {
-          setError("No tienes permiso para ver este expediente.");
+          setError("No tienes permiso para ver este expediente o no existe.");
           setCargando(false);
           return;
         }
@@ -91,8 +82,13 @@ export default function PDFPreview() {
         <div className="aura-bg"><div className="blob blob-1"></div><div className="blob blob-2"></div></div>
         <div className="app-container" style={{ justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
           <h1 className="hero-title" style={{ fontSize: '1.8rem', marginBottom: '20px' }}>⚠️ {error}</h1>
-          <button className="btn-primary" onClick={() => navigate('/historial')} style={{ maxWidth: '300px' }}>
-            Volver al historial
+          {/* Si el error es de permisos, lo mandamos al Home. Si es del historial, al historial. */}
+          <button 
+            className="btn-primary" 
+            onClick={() => navigate(datos ? '/historial' : '/')} 
+            style={{ maxWidth: '300px' }}
+          >
+            Volver al inicio
           </button>
         </div>
       </div>

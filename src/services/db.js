@@ -6,7 +6,7 @@ export const db = new Dexie('ContigoAppDB');
 // Versión 4: Agregamos el campo 'usuarioId' a la tabla de incidentes
 db.version(4).stores({
     config: 'key', 
-    incidentes: '++id, usuarioId, nombre, edad, correo, telefono, plataforma, alias, descripcion, fecha', // Añadido usuarioId
+    incidentes: '++id, usuarioId, nombre, edad, correo, telefono, plataforma, alias, descripcion, fecha',
     progreso: '++id, cursoId, moduloId, leccionId, completado',
     usuarios: '++id, correo, nombreUsuario, nombreCompleto, password'
 });
@@ -16,13 +16,12 @@ db.version(4).stores({
 // ==========================================
 export const guardarIncidente = async (datos) => {
     try {
-        // Obtenemos el ID del usuario si está logueado
         const sesion = JSON.parse(localStorage.getItem('usuarioContigo'));
         const usuarioId = sesion ? (sesion.usuario?.id || sesion.id) : 'anonimo';
 
         const datosConFecha = {
             ...datos,
-            usuarioId: usuarioId, // Guardamos a quién pertenece
+            usuarioId: usuarioId,
             fecha: datos.fecha || new Date().toISOString()
         };
         
@@ -34,20 +33,38 @@ export const guardarIncidente = async (datos) => {
     }
 };
 
-export const obtenerIncidente = async (id) => {
-    return await db.incidentes.get(id);
+// NUEVA FUNCIÓN: Obtiene un incidente validando que pertenezca al usuario actual
+export const obtenerIncidenteVerificado = async (id) => {
+    try {
+        // 1. Buscamos el incidente por ID
+        const incidente = await db.incidentes.get(Number(id));
+        
+        if (!incidente) return null;
+
+        // 2. Obtenemos el ID del usuario actual
+        const sesion = JSON.parse(localStorage.getItem('usuarioContigo'));
+        const usuarioActualId = sesion ? (sesion.usuario?.id || sesion.id) : 'anonimo';
+
+        // 3. VALIDACIÓN DE SEGURIDAD: Si el dueño no coincide, no lo devolvemos
+        if (String(incidente.usuarioId) !== String(usuarioActualId)) {
+            console.warn("Intento de acceso a un expediente ajeno bloqueado.");
+            return null;
+        }
+
+        return incidente;
+    } catch (error) {
+        console.error("Error al obtener el incidente:", error);
+        return null;
+    }
 };
 
-// NUEVA FUNCIÓN: Obtiene los incidentes solo del usuario actual (o anónimos)
 export const obtenerIncidentesPorUsuario = async () => {
     const sesion = JSON.parse(localStorage.getItem('usuarioContigo'));
     const usuarioId = sesion ? (sesion.usuario?.id || sesion.id) : 'anonimo';
     
-    // Filtramos por el ID del usuario actual
     return await db.incidentes.where({ usuarioId }).toArray();
 };
 
-// NUEVA FUNCIÓN: Borra solo los incidentes de este usuario (útil al cerrar sesión o limpiar)
 export const eliminarIncidentesUsuario = async () => {
     const sesion = JSON.parse(localStorage.getItem('usuarioContigo'));
     const usuarioId = sesion ? (sesion.usuario?.id || sesion.id) : 'anonimo';
