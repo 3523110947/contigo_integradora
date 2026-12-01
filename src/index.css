@@ -817,3 +817,27 @@ body {
 }
 
 .toast-close:hover { background: rgba(0,0,0,0.1); color: var(--danger-main); }
+
+/* Contador de monedas en el Navbar */
+.coin-display-navbar {
+    position: absolute;
+    top: -45px;
+    right: 20px;
+    background: #FFFFFF;
+    border: 1px solid var(--brand-light);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 900;
+    color: var(--brand-dark);
+    box-shadow: 0 4px 10px rgba(139, 92, 246, 0.15);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.2s;
+}
+
+.coin-display-navbar:hover {
+    transform: scale(1.05);
+}
